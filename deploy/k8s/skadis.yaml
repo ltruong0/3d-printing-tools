@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: skadis
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: skadis-mount-generator
+  namespace: skadis
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: skadis-mount-generator }
+  template:
+    metadata:
+      labels: { app: skadis-mount-generator }
+    spec:
+      containers:
+        - name: web
+          image: skadis-mount-generator:1.0.0   # change to your registry path if you push it
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8080, name: http }]
+          readinessProbe: { httpGet: { path: /healthz, port: http } }
+          livenessProbe: { httpGet: { path: /healthz, port: http } }
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: skadis-mount-generator
+  namespace: skadis
+spec:
+  selector: { app: skadis-mount-generator }
+  ports: [{ port: 80, targetPort: http, name: http }]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: skadis-mount-generator
+  namespace: skadis
+spec:
+  # ingressClassName: traefik   # set if your cluster has no default ingress class
+  rules:
+    - host: skadis.home.arpa      # change to your hostname
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: skadis-mount-generator, port: { name: http } }

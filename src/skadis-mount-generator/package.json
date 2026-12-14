@@ -1,0 +1,10 @@
+{
+  "name": "skadis-mount-generator",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=esm --minify --target=es2022 --outfile=../../site/skadis-mount-generator/app.js --external:node:* --external:module --external:fs --external:path --external:url --external:crypto --external:ws && cp node_modules/replicad-opencascadejs/dist/replicad_single.wasm ../../site/skadis-mount-generator/"
+  },
+  "dependencies": { "replicad": "1.2.2", "replicad-opencascadejs": "1.2.1", "three": "0.187.0" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}
