@@ -6,6 +6,7 @@ A small static site of browser-only tools for 3D printing. No backend: every too
 | --- | --- | --- |
 | Hexify | `site/hexify/` | Cuts a honeycomb through a flat plate (STL / 3MF); meant for flat, board-like models such as Skadis mounts |
 | Skadis mount generator | `site/skadis-mount-generator/` | Parametric IKEA Skadis backplates, exports STEP / STL |
+| Photo Sheet | `site/photo-sheet/` | Lays out photos at exact print sizes on a sheet of paper for printing |
 
 ## Layout
 
@@ -13,6 +14,7 @@ A small static site of browser-only tools for 3D printing. No backend: every too
       index.html                  landing page listing the tools
       hexify/index.html           single self-contained file
       skadis-mount-generator/     index.html + built app.js + replicad_single.wasm
+      photo-sheet/index.html      single self-contained file
     src/skadis-mount-generator/   source for the Skadis tool (builds into site/)
     deploy/                       optional self-hosting (Docker + nginx + k8s)
     .github/workflows/pages.yml   GitHub Pages deploy

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photo Sheet</title>
+<style id="pagestyle">@page{size:8.5in 11in;margin:0}</style>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1c1f23;background:#e6e8eb;display:flex}
+aside{width:350px;flex:none;background:#fff;border-right:1px solid #cfd3d8;overflow-y:auto;padding:14px}
+main{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;align-items:center;gap:8px}
+h1{font-size:17px;margin:0 0 10px}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#5b6470;margin:16px 0 6px}
+label{display:flex;align-items:center;gap:6px;margin:5px 0}
+label>span:first-child{width:92px;flex:none;color:#3c444e}
+input[type=number]{width:68px}
+input,select,button{font:inherit;padding:4px 6px;border:1px solid #b8bec6;border-radius:5px;background:#fff;color:inherit}
+button{cursor:pointer;background:#f3f4f6}
+button:hover{background:#e7e9ed}
+button.primary{background:#1f5fd1;border-color:#1f5fd1;color:#fff;font-weight:600;padding:8px 12px}
+button.primary:hover{background:#184eb0}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.big{display:flex;gap:8px;margin-top:12px}
+.big>*{flex:1}
+#status{margin-top:10px;font-size:13px;color:#3c444e}
+#status .warn,.warn{color:#b42318}
+.scale-note{margin-top:10px;padding:7px 9px;background:#fff6d6;border:1px solid #e6c65c;border-radius:6px;font-size:13px}
+.tips{margin-top:10px;border:1px solid #d7dbe0;border-radius:7px;padding:7px 9px;font-size:13px}
+.tips summary{cursor:pointer;font-weight:600}
+.tips ul{margin:8px 0 2px;padding-left:18px}
+.tips li{margin:5px 0}
+.card{display:flex;gap:8px;border:1px solid #d7dbe0;border-radius:7px;padding:7px;margin:7px 0}
+.card .thumb{width:58px;height:58px;object-fit:cover;border-radius:4px;flex:none;cursor:pointer;background:#eee}
+.card .body{flex:1;min-width:0}
+.card .name{font-size:12px;color:#5b6470;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card input[type=number]{width:58px}
+.card .row{margin-top:4px}
+.card button{padding:2px 7px;font-size:12px}
+.ppi{font-size:11px;color:#5b6470}
+.plabel{font-size:12px;color:#5b6470;margin-top:6px}
+.hint{color:#5b6470;text-align:center;margin-top:60px;max-width:420px}
+.holder{position:relative;overflow:hidden;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25);flex:none}
+.page{position:absolute;left:0;top:0;transform-origin:0 0;background:#fff}
+.margin{position:absolute;border:1px dotted #c4c9d0;pointer-events:none}
+.slot{position:absolute;cursor:pointer}
+.guides .slot{outline:.5pt dashed #777}
+.frame{overflow:hidden;position:relative;background:#ddd}
+.slot>.frame{position:absolute;left:50%;top:50%}
+.frame img{position:absolute;left:50%;top:50%;max-width:none;user-select:none;-webkit-user-drag:none}
+body.drop main{outline:3px dashed #1f5fd1;outline-offset:-10px}
+#modal{position:fixed;inset:0;background:rgba(15,18,22,.75);display:none;align-items:center;justify-content:center;z-index:10}
+#modal.on{display:flex}
+#modal .box{background:#fff;border-radius:10px;padding:14px;max-width:96vw}
+#stage{display:flex;justify-content:center;padding:6px;background:#2a2e34;border-radius:6px}
+#stage .frame{cursor:grab;touch-action:none;outline:1px solid #fff}
+#modal .row{margin-top:10px;justify-content:center}
+#zoom{width:200px;padding:0}
+@media (max-width:760px){body{flex-direction:column;height:auto}aside{width:auto;border-right:0}main{overflow:visible}}
+@media print{
+  html,body{height:auto;overflow:visible;background:#fff;display:block}
+  aside,.hint,#modal,.plabel,.margin{display:none!important}
+  main{display:block;padding:0;overflow:visible}
+  .holder{width:auto!important;height:auto!important;box-shadow:none;break-after:page;break-inside:avoid}
+  .holder:last-child{break-after:auto}
+  .page{position:relative;transform:none!important;overflow:hidden}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<aside>
+  <a href="../" style="display:inline-block;margin-bottom:8px;font-size:12px;color:#5b6470;text-decoration:none">&larr; All tools</a>
+  <h1>Photo Sheet</h1>
+
+  <h2>Paper</h2>
+  <label><span>Preset</span>
+    <select id="paper">
+      <option value="8.5x11">Letter 8.5 × 11 in</option>
+      <option value="8.268x11.693">A4 210 × 297 mm</option>
+      <option value="4x6">4 × 6 in</option>
+      <option value="5x7">5 × 7 in</option>
+      <option value="8x10">8 × 10 in</option>
+      <option value="13x19">13 × 19 in</option>
+      <option value="">Custom</option>
+    </select></label>
+  <label><span>Size</span><input type="number" id="pw" step="any" min="0"> × <input type="number" id="ph" step="any" min="0"> <span class="u"></span></label>
+  <label><span>Orientation</span><select id="land"><option value="0">Portrait</option><option value="1">Landscape</option></select></label>
+  <label><span>Margin</span><input type="number" id="margin" step="any" min="0"> <span class="u"></span></label>
+  <label><span>Gap</span><input type="number" id="gap" step="any" min="0"> <span class="u"></span></label>
+  <label><span>Units</span><select id="unit"><option value="in">inches</option><option value="mm">mm</option></select></label>
+  <label><input type="checkbox" id="rot"> Rotate photos on the page to fit more</label>
+  <label><input type="checkbox" id="guides"> Print cut guides</label>
+
+  <h2>New photo size</h2>
+  <label><span>Preset</span>
+    <select id="def">
+      <option value="4x6">4 × 6</option>
+      <option value="3.5x5">3.5 × 5</option>
+      <option value="5x7">5 × 7</option>
+      <option value="8x10">8 × 10</option>
+      <option value="2.5x3.5">Wallet 2.5 × 3.5</option>
+      <option value="2x3">2 × 3</option>
+      <option value="2x2">2 × 2</option>
+      <option value="">Custom</option>
+    </select></label>
+  <label><span>Size</span><input type="number" id="dw" step="any" min="0"> × <input type="number" id="dh" step="any" min="0"> <span class="u"></span></label>
+  <div class="row"><button id="applyAll">Apply to all photos</button></div>
+
+  <div class="big">
+    <button id="add">Add photos…</button>
+    <button id="print" class="primary">Print</button>
+  </div>
+  <input type="file" id="file" accept="image/*" multiple hidden>
+  <div class="scale-note">In the print dialog set <b>Scale: 100%</b> (Actual size) — not “Fit to paper”.</div>
+  <div id="status"></div>
+
+  <details class="tips">
+    <summary>Printing tips</summary>
+    <ul>
+      <li><b>Scale 100% / Actual size.</b> “Fit to paper”, “Fit to printable area” and “Shrink to fit” all resize your photos.</li>
+      <li><b>Margins: None</b> in the browser’s print dialog. Use the Margin setting here instead.</li>
+      <li><b>Paper size must match</b> the paper chosen here, in both the print dialog and the printer driver.</li>
+      <li><b>Turn off headers and footers</b> so the date and file name aren’t printed on the sheet.</li>
+      <li><b>Leave borderless off</b> unless you need it — most drivers enlarge the page a few percent to bleed over the edge. If you use it, set the borderless expansion to minimum.</li>
+      <li><b>Keep the margin at or above your printer’s minimum</b> (often 0.12–0.25 in) or the edge photos get clipped.</li>
+      <li><b>Set media type and quality</b> in the driver (e.g. Glossy Photo Paper, High/Best) and load the paper printable side correctly.</li>
+      <li><b>Test on plain paper first</b> and measure one photo with a ruler before using photo paper.</li>
+      <li><b>Aim for 300 ppi</b>; under 150 ppi looks soft. The ppi shown under each photo updates as you resize or zoom.</li>
+      <li><b>Gap 0</b> lets neighbours share one cut; a small gap is more forgiving if your cuts wander.</li>
+      <li><b>Let the ink dry</b> a few minutes before cutting, and use a paper trimmer along the dashed guides.</li>
+      <li>Chrome or Edge honour the page size most reliably. In a “Save as PDF” workflow, print the PDF at Actual size too.</li>
+    </ul>
+  </details>
+
+  <h2>Photos</h2>
+  <div id="list"></div>
+</aside>
+
+<main id="main"></main>
+
+<div id="modal">
+  <div class="box">
+    <div id="stage"></div>
+    <div class="row">
+      <span>Zoom</span><input type="range" id="zoom" min="1" max="5" step="0.01">
+      <button id="rotImg">Rotate 90°</button>
+      <button id="resetCrop">Reset</button>
+      <button id="doneCrop" class="primary">Done</button>
+    </div>
+    <div class="row ppi" id="cropInfo"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const E = 1e-6;
+const S = {pw:8.5, ph:11, land:0, margin:0.25, gap:0.0625, unit:'in', rot:true, guides:true, dw:4, dh:6};
+try { Object.assign(S, JSON.parse(localStorage.getItem('photosheet') || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem('photosheet', JSON.stringify(S)); } catch (e) {} };
+
+let photos = [], nextId = 1;
+
+/* ---------- units ---------- */
+const toU = v => S.unit === 'mm' ? +(v * 25.4).toFixed(1) : +v.toFixed(3);
+const fromU = v => S.unit === 'mm' ? v / 25.4 : v;
+const num = (el, old, allowZero) => {
+  const v = parseFloat(el.value);
+  return isFinite(v) && (v > 0 || (allowZero && v === 0)) ? fromU(v) : old;
+};
+const pageDims = () => {
+  const a = Math.min(S.pw, S.ph), b = Math.max(S.pw, S.ph);
+  return +S.land ? [b, a] : [a, b];
+};
+
+/* ---------- crop geometry (all inches) ---------- */
+function geom(p) {
+  const sw = p.rot % 180 !== 0;
+  const ea = sw ? p.nh / p.nw : p.nw / p.nh;      // aspect of the image as displayed
+  const W = Math.max(p.w, p.h * ea) * p.zoom, H = W / ea;
+  const sx = (W - p.w) / 2, sy = (H - p.h) / 2;   // room to pan
+  return {iw: sw ? H : W, ih: sw ? W : H, sx, sy, dx: p.px * sx, dy: p.py * sy};
+}
+const ppi = p => Math.round(p.nw / geom(p).iw);
+function styleImg(img, p, U) {
+  const g = geom(p);
+  img.style.width = U(g.iw); img.style.height = U(g.ih);
+  img.style.transform = `translate(-50%,-50%) translate(${U(g.dx)},${U(g.dy)}) rotate(${p.rot}deg)`;
+}
+function frameEl(p, U) {
+  const f = document.createElement('div');
+  f.className = 'frame';
+  f.style.width = U(p.w); f.style.height = U(p.h);
+  const img = new Image();
+  img.src = p.url; img.draggable = false;
+  styleImg(img, p, U);
+  f.append(img);
+  return f;
+}
+
+/* ---------- packing (MaxRects, several strategies, fewest pages wins) ---------- */
+function packOnce(items, W, H, gap, rot, heur) {
+  const BW = W + gap, BH = H + gap, bins = [], unplaced = [];
+  const find = (bin, w, h) => {
+    let best = null;
+    for (const f of bin.free) for (const r of rot ? [0, 1] : [0]) {
+      const cw = r ? h : w, ch = r ? w : h;
+      if (r && Math.abs(w - h) < E) continue;
+      if (cw > f.w + E || ch > f.h + E) continue;
+      const lw = f.w - cw, lh = f.h - ch;
+      const sc = heur === 'bl' ? [f.y + ch, f.x] : heur === 'baf' ? [f.w * f.h - cw * ch, Math.min(lw, lh)] : [Math.min(lw, lh), Math.max(lw, lh)];
+      if (!best || sc[0] < best.sc[0] - E || (Math.abs(sc[0] - best.sc[0]) <= E && sc[1] < best.sc[1])) best = {x: f.x, y: f.y, w: cw, h: ch, r, sc};
+    }
+    return best;
+  };
+  const place = (bin, n) => {
+    const out = [];
+    for (const f of bin.free) {
+      if (n.x >= f.x + f.w - E || n.x + n.w <= f.x + E || n.y >= f.y + f.h - E || n.y + n.h <= f.y + E) { out.push(f); continue; }
+      if (n.x > f.x + E) out.push({x: f.x, y: f.y, w: n.x - f.x, h: f.h});
+      if (n.x + n.w < f.x + f.w - E) out.push({x: n.x + n.w, y: f.y, w: f.x + f.w - n.x - n.w, h: f.h});
+      if (n.y > f.y + E) out.push({x: f.x, y: f.y, w: f.w, h: n.y - f.y});
+      if (n.y + n.h < f.y + f.h - E) out.push({x: f.x, y: n.y + n.h, w: f.w, h: f.y + f.h - n.y - n.h});
+    }
+    bin.free = out.filter((a, i) => !out.some((b, j) => i !== j && a.x >= b.x - E && a.y >= b.y - E && a.x + a.w <= b.x + b.w + E && a.y + a.h <= b.y + b.h + E && (j < i || !(Math.abs(a.x - b.x) < E && Math.abs(a.y - b.y) < E && Math.abs(a.w - b.w) < E && Math.abs(a.h - b.h) < E))));
+  };
+  for (const it of items) {
+    const w = it.w + gap, h = it.h + gap;
+    let done = false;
+    for (const bin of bins) {
+      const n = find(bin, w, h);
+      if (n) { place(bin, n); bin.items.push({p: it, x: n.x, y: n.y, w: n.w - gap, h: n.h - gap, r: n.r}); done = true; break; }
+    }
+    if (done) continue;
+    const bin = {free: [{x: 0, y: 0, w: BW, h: BH}], items: []};
+    const n = find(bin, w, h);
+    if (!n) { unplaced.push(it); continue; }
+    place(bin, n); bin.items.push({p: it, x: n.x, y: n.y, w: n.w - gap, h: n.h - gap, r: n.r});
+    bins.push(bin);
+  }
+  return {bins, unplaced};
+}
+function pack(items, W, H, gap, rot) {
+  const sorts = [
+    (a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h) || b.w * b.h - a.w * a.h,
+    (a, b) => b.w * b.h - a.w * a.h,
+    (a, b) => b.h - a.h || b.w - a.w,
+    (a, b) => b.w - a.w || b.h - a.h
+  ];
+  let best = null;
+  for (const s of sorts) for (const h of ['bssf', 'bl', 'baf']) {
+    const r = packOnce([...items].sort(s), W, H, gap, rot, h);
+    if (!best || r.bins.length < best.bins.length) best = r;
+  }
+  return best;
+}
+
+/* ---------- render ---------- */
+function render() {
+  save();
+  const [PW, PH] = pageDims();
+  $('#pagestyle').textContent = `@page{size:${PW}in ${PH}in;margin:0}`;
+  const aw = PW - 2 * S.margin, ah = PH - 2 * S.margin;
+  const items = [];
+  for (const p of photos) for (let i = 0; i < p.copies; i++) items.push(p);
+  const res = aw > 0 && ah > 0 ? pack(items, aw, ah, S.gap, S.rot) : {bins: [], unplaced: items};
+
+  const main = $('#main');
+  main.textContent = '';
+  if (!photos.length) {
+    const h = document.createElement('div');
+    h.className = 'hint';
+    h.textContent = 'Drop photos here or use “Add photos…”. Set each photo’s exact size in the list, click a photo to crop it, then Print.';
+    main.append(h);
+  }
+  const s = Math.max(0.15, Math.min(1.2, (main.clientWidth - 44) / (PW * 96)));
+  const U = v => v + 'in';
+  res.bins.forEach((bin, i) => {
+    const lab = document.createElement('div');
+    lab.className = 'plabel';
+    lab.textContent = `Page ${i + 1} of ${res.bins.length}`;
+    const holder = document.createElement('div');
+    holder.className = 'holder';
+    holder.style.width = PW * 96 * s + 'px'; holder.style.height = PH * 96 * s + 'px';
+    const page = document.createElement('div');
+    page.className = 'page' + (S.guides ? ' guides' : '');
+    page.style.width = U(PW); page.style.height = U(PH);
+    page.style.transform = `scale(${s})`;
+    if (S.margin > 0) {
+      const m = document.createElement('div');
+      m.className = 'margin';
+      m.style.cssText = `left:${U(S.margin)};top:${U(S.margin)};width:${U(aw)};height:${U(ah)}`;
+      page.append(m);
+    }
+    for (const it of bin.items) {
+      const slot = document.createElement('div');
+      slot.className = 'slot';
+      slot.style.cssText = `left:${U(S.margin + it.x)};top:${U(S.margin + it.y)};width:${U(it.w)};height:${U(it.h)}`;
+      slot.title = `${toU(it.p.w)} × ${toU(it.p.h)} ${S.unit} — click to crop`;
+      const f = frameEl(it.p, U);
+      f.style.transform = 'translate(-50%,-50%)' + (it.r ? ' rotate(90deg)' : '');
+      slot.append(f);
+      slot.onclick = () => openCrop(it.p);
+      page.append(slot);
+    }
+    holder.append(page);
+    main.append(lab, holder);
+  });
+
+  const placed = items.length - res.unplaced.length;
+  const used = res.bins.reduce((a, b) => a + b.items.reduce((c, i) => c + i.w * i.h, 0), 0);
+  let st = photos.length ? `${placed} print${placed === 1 ? '' : 's'} on ${res.bins.length} page${res.bins.length === 1 ? '' : 's'}` +
+    (res.bins.length ? ` · ${Math.round(100 * used / (res.bins.length * PW * PH))}% of paper used` : '') : '';
+  if (res.unplaced.length) {
+    const names = [...new Set(res.unplaced.map(p => p.name))].join(', ');
+    st += `<div class="warn">Too large for the printable area: ${esc(names)}</div>`;
+  }
+  $('#status').innerHTML = st;
+}
+const esc = s => s.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+function renderList() {
+  const list = $('#list');
+  list.textContent = '';
+  for (const p of photos) {
+    const c = document.createElement('div');
+    c.className = 'card';
+    c.dataset.id = p.id;
+    const q = ppi(p);
+    c.innerHTML = `<img class="thumb" data-act="crop" src="${p.url}" alt="">
+      <div class="body">
+        <div class="name">${esc(p.name)}</div>
+        <div class="row"><input type="number" data-f="w" step="any" min="0" value="${toU(p.w)}" title="Width"> ×
+          <input type="number" data-f="h" step="any" min="0" value="${toU(p.h)}" title="Height"> ${S.unit}</div>
+        <div class="row">Copies <input type="number" data-f="copies" step="1" min="1" value="${p.copies}" style="width:48px">
+          <button data-act="swap" title="Swap width and height">⇄</button>
+          <button data-act="crop">Crop</button>
+          <button data-act="del" title="Remove">✕</button></div>
+        <div class="ppi ${q < 150 ? 'warn' : ''}">${q} ppi${q < 150 ? ' — low resolution at this size' : ''}</div>
+      </div>`;
+    list.append(c);
+  }
+}
+function syncInputs() {
+  document.querySelectorAll('.u').forEach(e => e.textContent = S.unit);
+  $('#pw').value = toU(S.pw); $('#ph').value = toU(S.ph);
+  $('#margin').value = toU(S.margin); $('#gap').value = toU(S.gap);
+  $('#dw').value = toU(S.dw); $('#dh').value = toU(S.dh);
+  $('#unit').value = S.unit; $('#land').value = +S.land ? '1' : '0';
+  $('#rot').checked = S.rot; $('#guides').checked = S.guides;
+  const match = (sel, a, b) => { const o = [...sel.options].find(o => o.value && Math.abs(+o.value.split('x')[0] - a) < .01 && Math.abs(+o.value.split('x')[1] - b) < .01); sel.value = o ? o.value : ''; };
+  match($('#paper'), Math.min(S.pw, S.ph), Math.max(S.pw, S.ph));
+  match($('#def'), Math.min(S.dw, S.dh), Math.max(S.dw, S.dh));
+}
+const refresh = () => { syncInputs(); renderList(); render(); };
+
+/* ---------- settings events ---------- */
+$('#paper').onchange = e => { if (e.target.value) [S.pw, S.ph] = e.target.value.split('x').map(Number); refresh(); };
+$('#def').onchange = e => { if (e.target.value) [S.dw, S.dh] = e.target.value.split('x').map(Number); refresh(); };
+$('#pw').onchange = e => { S.pw = num(e.target, S.pw); refresh(); };
+$('#ph').onchange = e => { S.ph = num(e.target, S.ph); refresh(); };
+$('#dw').onchange = e => { S.dw = num(e.target, S.dw); refresh(); };
+$('#dh').onchange = e => { S.dh = num(e.target, S.dh); refresh(); };
+$('#margin').onchange = e => { S.margin = num(e.target, S.margin, true); refresh(); };
+$('#gap').onchange = e => { S.gap = num(e.target, S.gap, true); refresh(); };
+$('#land').onchange = e => { S.land = +e.target.value; refresh(); };
+$('#unit').onchange = e => { S.unit = e.target.value; refresh(); };
+$('#rot').onchange = e => { S.rot = e.target.checked; render(); };
+$('#guides').onchange = e => { S.guides = e.target.checked; render(); };
+$('#applyAll').onclick = () => { photos.forEach(p => setSize(p, S.dw, S.dh)); refresh(); };
+$('#print').onclick = () => window.print();
+$('#add').onclick = () => $('#file').click();
+$('#file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+window.addEventListener('resize', render);
+
+function setSize(p, w, h) {           // match the frame's orientation to the photo's
+  const a = Math.min(w, h), b = Math.max(w, h);
+  const wide = (p.rot % 180 ? p.nh : p.nw) >= (p.rot % 180 ? p.nw : p.nh);
+  p.w = wide ? b : a; p.h = wide ? a : b;
+}
+function addFiles(files) {
+  let pending = 0;
+  for (const f of files) {
+    if (!f.type.startsWith('image/')) continue;
+    pending++;
+    const url = URL.createObjectURL(f), img = new Image();
+    img.onload = () => {
+      const p = {id: nextId++, url, name: f.name, nw: img.naturalWidth, nh: img.naturalHeight, w: 1, h: 1, copies: 1, rot: 0, zoom: 1, px: 0, py: 0};
+      setSize(p, S.dw, S.dh);
+      photos.push(p);
+      if (!--pending) refresh();
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      alertMsg(`Could not read ${f.name} (this browser may not support that format).`);
+      if (!--pending) refresh();
+    };
+    img.src = url;
+  }
+}
+function alertMsg(t) { const d = document.createElement('div'); d.className = 'warn'; d.textContent = t; $('#status').after(d); setTimeout(() => d.remove(), 8000); }
+
+/* drag & drop */
+['dragenter', 'dragover'].forEach(t => addEventListener(t, e => { e.preventDefault(); document.body.classList.add('drop'); }));
+['dragleave', 'drop'].forEach(t => addEventListener(t, e => { e.preventDefault(); document.body.classList.remove('drop'); }));
+addEventListener('drop', e => addFiles(e.dataTransfer.files));
+
+/* photo list events */
+$('#list').addEventListener('change', e => {
+  const c = e.target.closest('.card'); if (!c) return;
+  const p = photos.find(p => p.id == c.dataset.id), f = e.target.dataset.f;
+  if (f === 'copies') p.copies = Math.max(1, Math.round(parseFloat(e.target.value)) || 1);
+  else if (f) p[f] = num(e.target, p[f]);
+  renderList(); render();
+});
+$('#list').addEventListener('click', e => {
+  const act = e.target.dataset.act; if (!act) return;
+  const p = photos.find(p => p.id == e.target.closest('.card').dataset.id);
+  if (act === 'crop') return openCrop(p);
+  if (act === 'swap') [p.w, p.h] = [p.h, p.w];
+  if (act === 'del') { URL.revokeObjectURL(p.url); photos = photos.filter(x => x !== p); }
+  renderList(); render();
+});
+
+/* ---------- crop dialog ---------- */
+let cur = null;
+function openCrop(p) { cur = p; $('#modal').classList.add('on'); drawCrop(); }
+function drawCrop() {
+  const p = cur, stage = $('#stage');
+  const s = Math.min(Math.min(innerWidth - 70, 680) / p.w, (innerHeight - 190) / p.h);
+  const U = v => v * s + 'px';
+  stage.textContent = '';
+  const f = frameEl(p, U), img = f.firstChild;
+  stage.append(f);
+  $('#zoom').value = p.zoom;
+  const info = () => { const q = ppi(p); $('#cropInfo').innerHTML = `${toU(p.w)} × ${toU(p.h)} ${S.unit} · drag to reposition · <span class="${q < 150 ? 'warn' : ''}">${q} ppi</span>`; };
+  info();
+  const clamp = v => Math.max(-1, Math.min(1, v));
+  let last = null;
+  f.onpointerdown = e => { last = [e.clientX, e.clientY]; f.setPointerCapture(e.pointerId); f.style.cursor = 'grabbing'; };
+  f.onpointermove = e => {
+    if (!last) return;
+    const g = geom(p);
+    if (g.sx > E) p.px = clamp(p.px + (e.clientX - last[0]) / s / g.sx);
+    if (g.sy > E) p.py = clamp(p.py + (e.clientY - last[1]) / s / g.sy);
+    last = [e.clientX, e.clientY];
+    styleImg(img, p, U);
+  };
+  f.onpointerup = f.onpointercancel = () => { last = null; f.style.cursor = ''; };
+  f.onwheel = e => { e.preventDefault(); p.zoom = Math.max(1, Math.min(5, p.zoom * (e.deltaY < 0 ? 1.06 : 1 / 1.06))); $('#zoom').value = p.zoom; styleImg(img, p, U); info(); };
+  $('#zoom').oninput = e => { p.zoom = +e.target.value; styleImg(img, p, U); info(); };
+}
+$('#rotImg').onclick = () => { cur.rot = (cur.rot + 90) % 360; cur.px = cur.py = 0; drawCrop(); };
+$('#resetCrop').onclick = () => { cur.rot = 0; cur.zoom = 1; cur.px = cur.py = 0; drawCrop(); };
+const closeCrop = () => { $('#modal').classList.remove('on'); cur = null; renderList(); render(); };
+$('#doneCrop').onclick = closeCrop;
+$('#modal').onclick = e => { if (e.target.id === 'modal') closeCrop(); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && cur) closeCrop(); });
+
+refresh();
+</script>
+</body>
+</html>
