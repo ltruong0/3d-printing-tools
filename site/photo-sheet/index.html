@@ -46,6 +46,9 @@ button.primary:hover{background:#184eb0}
 .margin{position:absolute;border:1px dotted #c4c9d0;pointer-events:none}
 .slot{position:absolute;cursor:pointer}
 .guides .slot{outline:.5pt dashed #777}
+.cut{position:absolute;pointer-events:none}
+.cut.v{top:0;bottom:0;border-left:.5pt solid #777}
+.cut.h{left:0;right:0;border-top:.5pt solid #777}
 .frame{overflow:hidden;position:relative;background:#ddd}
 .slot>.frame{position:absolute;left:50%;top:50%}
 .frame img{position:absolute;left:50%;top:50%;max-width:none;user-select:none;-webkit-user-drag:none}
@@ -92,6 +95,7 @@ body.drop main{outline:3px dashed #1f5fd1;outline-offset:-10px}
   <label><span>Units</span><select id="unit"><option value="in">inches</option><option value="mm">mm</option></select></label>
   <label><input type="checkbox" id="rot"> Rotate photos on the page to fit more</label>
   <label><input type="checkbox" id="guides"> Print cut guides</label>
+  <label style="margin-left:20px"><input type="checkbox" id="extend"> Extend guides to the paper edge</label>
 
   <h2>New photo size</h2>
   <label><span>Preset</span>
@@ -129,7 +133,7 @@ body.drop main{outline:3px dashed #1f5fd1;outline-offset:-10px}
       <li><b>Test on plain paper first</b> and measure one photo with a ruler before using photo paper.</li>
       <li><b>Aim for 300 ppi</b>; under 150 ppi looks soft. The ppi shown under each photo updates as you resize or zoom.</li>
       <li><b>Gap 0</b> lets neighbours share one cut; a small gap is more forgiving if your cuts wander.</li>
-      <li><b>Let the ink dry</b> a few minutes before cutting, and use a paper trimmer along the dashed guides.</li>
+      <li><b>Let the ink dry</b> a few minutes before cutting, and use a paper trimmer along the cut guides. <b>Extend guides to the paper edge</b> gives you lines to align with the trimmer; they run beneath the photos, never over them.</li>
       <li>Chrome or Edge honour the page size most reliably. In a “Save as PDF” workflow, print the PDF at Actual size too.</li>
     </ul>
   </details>
@@ -157,7 +161,7 @@ body.drop main{outline:3px dashed #1f5fd1;outline-offset:-10px}
 'use strict';
 const $ = s => document.querySelector(s);
 const E = 1e-6;
-const S = {pw:8.5, ph:11, land:0, margin:0.25, gap:0.0625, unit:'in', rot:true, guides:true, dw:4, dh:6};
+const S = {pw:8.5, ph:11, land:0, margin:0.25, gap:0.0625, unit:'in', rot:true, guides:true, extend:false, dw:4, dh:6};
 try { Object.assign(S, JSON.parse(localStorage.getItem('photosheet') || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem('photosheet', JSON.stringify(S)); } catch (e) {} };
 
@@ -257,6 +261,27 @@ function pack(items, W, H, gap, rot) {
   return best;
 }
 
+/* ---------- full-page cut lines ---------- */
+function cutLines(items, PW, PH, U) {
+  const lines = [], seen = new Set();
+  // Each line sits just outside its photo's edge, like the slot outline; edges that coincide share one line.
+  const add = (cls, side, v, at) => {
+    const key = cls + v.toFixed(4);
+    if (seen.has(key)) return;
+    seen.add(key);
+    const d = document.createElement('div');
+    d.className = 'cut ' + cls;
+    d.style[side] = U(at);
+    lines.push(d);
+  };
+  for (const it of items) {
+    const x = S.margin + it.x, y = S.margin + it.y, x2 = x + it.w, y2 = y + it.h;
+    add('v', 'right', x, PW - x); add('v', 'left', x2, x2);
+    add('h', 'bottom', y, PH - y); add('h', 'top', y2, y2);
+  }
+  return lines;
+}
+
 /* ---------- render ---------- */
 function render() {
   save();
@@ -294,6 +319,7 @@ function render() {
       m.style.cssText = `left:${U(S.margin)};top:${U(S.margin)};width:${U(aw)};height:${U(ah)}`;
       page.append(m);
     }
+    if (S.guides && S.extend) page.append(...cutLines(bin.items, PW, PH, U));   // before the photos, so they cover the lines
     for (const it of bin.items) {
       const slot = document.createElement('div');
       slot.className = 'slot';
@@ -350,6 +376,7 @@ function syncInputs() {
   $('#dw').value = toU(S.dw); $('#dh').value = toU(S.dh);
   $('#unit').value = S.unit; $('#land').value = +S.land ? '1' : '0';
   $('#rot').checked = S.rot; $('#guides').checked = S.guides;
+  $('#extend').checked = S.extend; $('#extend').disabled = !S.guides;
   const match = (sel, a, b) => { const o = [...sel.options].find(o => o.value && Math.abs(+o.value.split('x')[0] - a) < .01 && Math.abs(+o.value.split('x')[1] - b) < .01); sel.value = o ? o.value : ''; };
   match($('#paper'), Math.min(S.pw, S.ph), Math.max(S.pw, S.ph));
   match($('#def'), Math.min(S.dw, S.dh), Math.max(S.dw, S.dh));
@@ -368,7 +395,8 @@ $('#gap').onchange = e => { S.gap = num(e.target, S.gap, true); refresh(); };
 $('#land').onchange = e => { S.land = +e.target.value; refresh(); };
 $('#unit').onchange = e => { S.unit = e.target.value; refresh(); };
 $('#rot').onchange = e => { S.rot = e.target.checked; render(); };
-$('#guides').onchange = e => { S.guides = e.target.checked; render(); };
+$('#guides').onchange = e => { S.guides = e.target.checked; refresh(); };
+$('#extend').onchange = e => { S.extend = e.target.checked; render(); };
 $('#applyAll').onclick = () => { photos.forEach(p => setSize(p, S.dw, S.dh)); refresh(); };
 $('#print').onclick = () => window.print();
 $('#add').onclick = () => $('#file').click();
